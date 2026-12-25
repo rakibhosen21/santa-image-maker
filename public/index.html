@@ -83,7 +83,7 @@ footer{margin-top:28px;font-weight:700}footer .tobi{color:#ffd166}
     <h3>Caption for X</h3>
     <textarea id="caption" maxlength="280"></textarea>
     <button class="cta" id="postX" style="background:#111">𝕏 Post it on X</button>
-    <p class="note" id="postHint">Opens X with your image and caption — nothing is posted automatically.</p>
+    <p class="note" id="postHint">Opens X with your caption ready — paste your copied Santa image there and post.</p>
     <button class="ghost" id="again">↻ Try again</button>
     <button class="ghost" id="uploadAnother">Upload another image</button>
   </div>
@@ -148,7 +148,7 @@ $('make').onclick=async()=>{
     if(resultUrl)URL.revokeObjectURL(resultUrl);
     resultUrl=URL.createObjectURL(resultBlob);$('result').src=resultUrl;
     $('resultCap').textContent=(style==='cute'?'Cute Santa image':'Santa image')+' 🎅';
-    $('caption').value=`me as a santa 🎅✨\n\nmerry christmas! ho ho ho 🎄\n\nmade with Santa Image Maker by @ox_tobiiii\n${location.origin}${location.pathname}`;
+    $('caption').value=`me as a santa 🎅✨\n\nmerry christmas! ho ho ho 🎄\n\nif you wanna make your Santa try here\n${location.origin}${location.pathname}`;
     $('editStage').classList.add('hidden');$('resultStage').classList.remove('hidden');
     scrollTo({top:0,behavior:'smooth'});
   }catch(e){showErr(e.name==='AbortError'?'That took too long. Please try again.':(e.message||'Something went wrong. Please try again.'));}
@@ -158,11 +158,9 @@ $('download').onclick=()=>{if(!resultUrl)return;const ext=(resultBlob&&resultBlo
 $('postX').onclick=async()=>{
   if(!resultBlob)return;
   const text=$('caption').value.trim();
-  const f=new File([resultBlob],'santa-image.png',{type:resultBlob.type||'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){
-    try{await navigator.share({files:[f],text});return;}catch(e){if(e.name==='AbortError')return;}
-  }
-  try{await navigator.clipboard.write([new ClipboardItem({[f.type]:resultBlob})]);$('postHint').textContent='Image copied — paste it into the X composer (Ctrl/Cmd+V).';}catch(e){}
+  // Direct to X composer with caption prefilled (no share sheet).
+  // X web intent cannot attach an image, so copy it first for paste.
+  try{await navigator.clipboard.write([new ClipboardItem({[resultBlob.type||'image/png']:resultBlob})]);$('postHint').textContent='Image copied — paste it into the X composer and post.';}catch(e){$('postHint').textContent='Caption is ready in X — download the image above and attach it there.';}
   open('https://x.com/intent/post?text='+encodeURIComponent(text),'_blank','noopener');
 };
 </script></body></html>
