@@ -3,25 +3,31 @@
 Upload your image and become Santa — cute Santa art, hat & beard only.
 Made for Christmas 🎄 · Made by TOBI
 
+Live: https://santa-image-maker.vercel.app
+
 ## Deploy (GitHub + Vercel)
 1. Push this folder to a GitHub repo.
 2. Import the repo in Vercel (framework preset: Other, no build command).
 3. In Vercel > Project > Settings > Environment Variables add:
-   - `GEMINI_API_KEY` — your Google AI Studio key (paste it only in Vercel, never in code/chat)
-   - `GEMINI_MODEL` — optional, defaults to `gemini-2.5-flash-image`
-4. Deploy. The backend is `api/generate.js` (serverless), frontend is `public/`.
+   - `FAL_KEY` — your fal.ai API key (create it at fal.ai/dashboard/keys;
+     paste it only in Vercel, never in code/chat)
+   - `FAL_MODEL` — optional, defaults to `fal-ai/nano-banana/edit`
+4. Deploy / redeploy. The backend is `api/generate.js` (serverless),
+   frontend is `public/`. Remove the old `GEMINI_API_KEY` variable if present.
 
-## Important: Gemini quota / cost
-- The Gemini API **free tier currently has 0 image-generation quota** (verified
-  2026-12-25: `429 ... generate_content_free_tier_requests, limit: 0`).
-  A free key alone will NOT generate images.
-- Enable billing on the Google AI Studio / Google Cloud project (paid tier)
-  for image generation to work.
-- Rough cost at ~$0.039/image: 1,000 images ≈ $39, **2,000 images ≈ $78**
-  plus small input-token costs. Daily paid-tier limits depend on your tier —
-  check https://aistudio.google.com/rate-limit for your project.
-- The API route rate-limits each IP to 12 images/hour to protect quota/cost.
+## Model, cost, limits
+- Quality model: **fal-ai/nano-banana/edit** (Gemini 2.5 Flash Image via
+  fal.ai) — same quality class as the original Gemini version.
+- Price verified 2026-12-25 on fal's model page: **$0.0398 per image**.
+  A **$10 balance ≈ 251 images** (before any failed-request refunds).
+- Rate limit: **3 successful generations per IP per rolling 24 hours**
+  (failed generations are refunded and don't count). The counter is
+  in-memory per warm serverless instance, so it is a best-effort cost
+  guard, not a hard guarantee across cold starts/instances.
+- No auto top-up: when the fal balance runs out, generation returns a
+  friendly "credits used up" message instead of charging more.
 
 ## Privacy
-Uploaded images are sent to Google Gemini to create the Santa art and are not
-stored by this site.
+Uploaded images are sent to fal.ai to create the Santa art and are not
+stored by this site. Results use fal `sync_mode`, so they are not kept in
+fal request history.
