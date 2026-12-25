@@ -15,9 +15,9 @@ const MODEL = process.env.FAL_MODEL || "fal-ai/nano-banana/edit";
 const POLL_MS = 2000, MAX_WAIT_MS = 50000; // stay under Vercel maxDuration 60
 
 const PROMPTS = {
-  classic: "simple cute flat sticker/storybook art, clean outlines, flat matte colors, almost no shading",
-  cool: "simple cute flat sticker/storybook art, clean outlines, flat matte colors, almost no shading, wearing ONE pair of black sunglasses with one lens over EACH eye and the bridge in the middle of the face — never squeeze both lenses onto one eye",
-  cute: "extra cute chibi sticker art, big sparkling eyes, rosy blush cheeks, flat matte colors, clean outlines, almost no shading",
+  classic: "simple cute flat storybook art, clean outlines, flat matte colors, almost no shading",
+  cool: "simple cute flat storybook art, clean outlines, flat matte colors, almost no shading, wearing ONE pair of black sunglasses with one lens over EACH eye and the bridge in the middle of the face — never squeeze both lenses onto one eye",
+  cute: "extra cute chibi art, big sparkling eyes, rosy blush cheeks, flat matte colors, clean outlines, almost no shading",
 };
 
 function prompt(style, glasses) {
@@ -31,7 +31,9 @@ function prompt(style, glasses) {
     "Keep the same character/person, face, pose, outfit/clothing, colors and background exactly the same — do not change the clothes, do not add a Santa coat.",
     "Only add: a simple red Santa hat with white fur trim and pom-pom on the head, and a short fluffy white Santa beard and mustache on the face that does not cover the eyes.",
     eyewear,
-    "Square 1:1 profile-style framing, subject centered. No text, no watermark, no extra characters, no glossy/photorealistic AI look.",
+    "FULL-FRAME 1:1 square image, edge to edge: keep the exact same crop and composition as the uploaded square image, the subject stays the same large size and fills the frame, and the background extends all the way to every edge and corner of the canvas.",
+    "Do NOT shrink the subject, do NOT place it on a white canvas, and do NOT add any white border, frame, margin, padding or letterbox bars around the image. This is not a sticker and has no white outline.",
+    "No text, no watermark, no extra characters, no glossy/photorealistic AI look.",
   ].join(" ");
 }
 
