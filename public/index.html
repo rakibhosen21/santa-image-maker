@@ -43,9 +43,9 @@ footer{margin-top:28px;font-weight:700;line-height:1.7}footer .tobi{color:#ffd16
 .hidden{display:none!important}
 .bar{height:10px;background:#f3d7dc;border-radius:99px;overflow:hidden;margin-top:14px}.bar i{display:block;height:100%;width:8%;background:#c12747;transition:width .6s}
 </style></head><body>
-<video id="bg" src="/assets/bg.mp4" autoplay muted loop playsinline controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture></video>
+<video id="bg" src="/assets/bg.mp4" autoplay loop playsinline controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture></video>
 <div class="veil"></div><div class="snow" id="snow" aria-hidden="true"></div>
-<button id="sound" aria-pressed="false">🔇 Sound off</button>
+<button id="sound" aria-pressed="true">🔊 Sound on</button>
 <main>
 <h1>🎅 Santa Image Maker</h1>
 <p class="sub">Upload your image and become Santa.</p>
@@ -100,10 +100,16 @@ const $=id=>document.getElementById(id);
 let style='classic',glasses=false,imgB64=null,imgMime='image/jpeg',resultUrl=null,resultBlob=null,timerInt=null;
 // snow
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches){for(let i=0;i<60;i++){const s=document.createElement('i');const z=3+Math.random()*5;s.style.cssText=`left:${Math.random()*100}%;width:${z}px;height:${z}px;animation-duration:${7+Math.random()*8}s;animation-delay:${-Math.random()*10}s`;$('snow').appendChild(s);}}
-// background video: no download menu, sound toggle only
+// background video: no download menu, sound ON by default, click toggles mute
 const bg=$('bg');bg.addEventListener('contextmenu',e=>e.preventDefault());
-if(matchMedia('(prefers-reduced-motion: reduce)').matches)bg.pause();
-$('sound').onclick=()=>{bg.muted=!bg.muted;if(!bg.muted)bg.play().catch(()=>{});$('sound').textContent=bg.muted?'🔇 Sound off':'🔊 Sound on';$('sound').setAttribute('aria-pressed',String(!bg.muted));};
+let soundOn=true;
+function setSound(on){soundOn=on;bg.muted=!on;$('sound').textContent=on?'🔊 Sound on':'🔇 Sound off';$('sound').setAttribute('aria-pressed',String(on));if(on)bg.play().catch(()=>{});}
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){bg.pause();}
+// try unmuted autoplay; browsers may block sound before first tap, so keep animation muted then unmute on first interaction
+bg.muted=false;bg.play().catch(()=>{if(soundOn){bg.muted=true;bg.play().catch(()=>{});}});
+const unlockSound=()=>{if(soundOn&&bg.muted){bg.muted=false;bg.play().catch(()=>{});}};
+addEventListener('pointerdown',unlockSound);addEventListener('keydown',unlockSound);
+$('sound').onclick=()=>setSound(!soundOn);
 // upload
 const drop=$('drop'),file=$('file');
 drop.onclick=()=>file.click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')file.click()};
