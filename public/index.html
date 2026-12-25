@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Santa Image Maker</title>
+<meta name="description" content="Upload your image and become Santa. Cute Santa art, hat & beard only.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#8f1226;color:#fff;min-height:100vh}
+#bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.veil{position:fixed;inset:0;background:rgba(143,18,38,.72);z-index:-1}
+@media(min-width:900px){#bg{object-fit:contain;background:#8f1226}}
+main{max-width:880px;margin:0 auto;padding:28px 18px 40px;text-align:center}
+h1{font-size:clamp(34px,7vw,58px);margin:10px 0 6px;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.sub{opacity:.95;margin:0 0 22px;font-size:18px}
+.card{background:#fff7ec;color:#4a1020;border-radius:24px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.35);text-align:left}
+.drop{border:3px dashed #c12747;border-radius:18px;padding:34px 16px;text-align:center;cursor:pointer;background:#fff}
+.drop.drag{background:#ffe9ee}.drop .hat{font-size:52px}.drop b{font-size:19px;color:#a3122f}
+.note{font-size:13px;opacity:.8;text-align:center;margin:12px 4px}
+.err{display:none;background:#ffe1e6;color:#8f1226;border-radius:12px;padding:12px;margin:12px 0;font-weight:600}
+img.preview{width:100%;max-height:460px;object-fit:contain;border-radius:16px;background:#eee}
+.styles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+@media(max-width:560px){.styles{grid-template-columns:1fr}}
+.style{border:2px solid #e8c9cf;background:#fff;border-radius:16px;padding:14px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.style[aria-checked=true]{border-color:#c12747;box-shadow:0 0 0 3px #ffd3dc}
+.style b{display:block;font-size:17px}.style span{font-size:13px;opacity:.75}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fff;border-radius:16px;padding:14px;cursor:pointer}
+.switch{width:56px;height:32px;border-radius:99px;background:#e3c3c9;position:relative;flex:none;border:0;cursor:pointer}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.switch[aria-checked=true]{background:#0f766e}.switch[aria-checked=true]::after{left:28px}
+button.cta{width:100%;border:0;border-radius:99px;padding:16px;font-size:18px;font-weight:800;cursor:pointer;margin-top:14px;background:#c12747;color:#fff}
+button.ghost{width:100%;border:2px solid #e8c9cf;border-radius:99px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;margin-top:10px;background:transparent;color:#a3122f}
+button:disabled{opacity:.55;cursor:wait}
+#sound{position:fixed;top:14px;right:14px;z-index:5;border:0;border-radius:99px;padding:10px 16px;font-weight:800;background:#fff7ec;color:#a3122f;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+figure{margin:0}figcaption{text-align:center;font-weight:700;margin-top:8px;color:#a3122f}
+textarea{width:100%;border:2px solid #e8c9cf;border-radius:14px;padding:12px;font:inherit;min-height:96px}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}@media(max-width:640px){.how{grid-template-columns:1fr}}
+.how div{background:#fff7ec;color:#4a1020;border-radius:18px;padding:18px}.how b{font-size:26px;color:#c12747}
+footer{margin-top:28px;font-weight:700}footer .tobi{color:#ffd166}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.snow i{position:absolute;top:-10px;background:#fff;border-radius:50%;opacity:.85;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh)}}
+@media(prefers-reduced-motion:reduce){.snow{display:none}}
+.hidden{display:none!important}
+.bar{height:10px;background:#f3d7dc;border-radius:99px;overflow:hidden;margin-top:14px}.bar i{display:block;height:100%;width:8%;background:#c12747;transition:width .6s}
+</style></head><body>
+<video id="bg" src="/assets/bg.mp4" autoplay muted loop playsinline controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture></video>
+<div class="veil"></div><div class="snow" id="snow" aria-hidden="true"></div>
+<button id="sound" aria-pressed="false">🔇 Sound off</button>
+<main>
+<h1>🎅 Santa Image Maker</h1>
+<p class="sub">Upload your image and become Santa.</p>
+<section class="card">
+  <div id="uploadStage">
+    <div class="drop" id="drop" role="button" tabindex="0" aria-label="Drop your image here or click to upload">
+      <div class="hat">🎅</div><b>Drop your image here or click to upload</b>
+      <div>JPG, PNG or WEBP, up to 10 MB</div>
+    </div>
+    <input type="file" id="file" accept="image/jpeg,image/png,image/webp" class="hidden">
+    <p class="note">Your image is sent to Google Gemini AI to create your Santa art. It is not stored by this site, and your result is kept only so you can view and download it.</p>
+  </div>
+  <div id="editStage" class="hidden">
+    <img class="preview" id="original" alt="Original image">
+    <h2>Pick your Santa style</h2>
+    <div class="styles" role="radiogroup" aria-label="Santa style">
+      <button class="style" data-style="classic" aria-checked="true" role="radio"><b>🎅 Classic Santa</b><span>Simple cute art · hat &amp; beard only</span></button>
+      <button class="style" data-style="cool" aria-checked="false" role="radio"><b>🕶️ Cool Santa</b><span>Simple cute art + sunglasses on both eyes</span></button>
+      <button class="style" data-style="cute" aria-checked="false" role="radio"><b>🧸 Cute Santa</b><span>Chibi sticker-style art</span></button>
+    </div>
+    <div class="row" id="glassesRow"><div><b>Round Santa glasses</b><div style="font-size:13px;opacity:.75" id="glassesHint">Optional round glasses over both eyes.</div></div>
+    <button class="switch" id="glasses" role="switch" aria-checked="false" aria-label="Round Santa glasses"></button></div>
+    <div class="err" id="err"></div>
+    <div id="loading" class="hidden"><p><b>Making your Santa look…</b> <span id="timer"></span></p><div class="bar"><i id="barFill"></i></div></div>
+    <button class="cta" id="make">🎅 Make me Santa</button>
+    <button class="ghost" id="another">Choose another image</button>
+  </div>
+  <div id="resultStage" class="hidden">
+    <div class="grid">
+      <figure><img class="preview" id="orig2" alt="Original image"><figcaption>Original image</figcaption></figure>
+      <figure><img class="preview" id="result" alt="Santa image"><figcaption id="resultCap">Santa image 🎅</figcaption></figure>
+    </div>
+    <button class="cta" id="download">⬇ Download Santa image</button>
+    <h3>Caption for X</h3>
+    <textarea id="caption" maxlength="280"></textarea>
+    <button class="cta" id="postX" style="background:#111">𝕏 Post it on X</button>
+    <p class="note" id="postHint">Opens X with your image and caption — nothing is posted automatically.</p>
+    <button class="ghost" id="again">↻ Try again</button>
+    <button class="ghost" id="uploadAnother">Upload another image</button>
+  </div>
+</section>
+<section class="how">
+  <div><b>1</b><p>Upload any image — photo, PFP or character.</p></div>
+  <div><b>2</b><p>Pick Classic, Cool or Cute Santa.</p></div>
+  <div><b>3</b><p>Download your Santa image or post it on X.</p></div>
+</section>
+<footer>Made for Christmas 🎄 · Made by <span class="tobi">TOBI</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let style='classic',glasses=false,imgB64=null,imgMime='image/jpeg',resultUrl=null,resultBlob=null,timerInt=null;
+// snow
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){for(let i=0;i<60;i++){const s=document.createElement('i');const z=3+Math.random()*5;s.style.cssText=`left:${Math.random()*100}%;width:${z}px;height:${z}px;animation-duration:${7+Math.random()*8}s;animation-delay:${-Math.random()*10}s`;$('snow').appendChild(s);}}
+// background video: no download menu, sound toggle only
+const bg=$('bg');bg.addEventListener('contextmenu',e=>e.preventDefault());
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)bg.pause();
+$('sound').onclick=()=>{bg.muted=!bg.muted;if(!bg.muted)bg.play().catch(()=>{});$('sound').textContent=bg.muted?'🔇 Sound off':'🔊 Sound on';$('sound').setAttribute('aria-pressed',String(!bg.muted));};
+// upload
+const drop=$('drop'),file=$('file');
+drop.onclick=()=>file.click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')file.click()};
+['dragover','dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.toggle('drag',ev==='dragover');if(ev==='drop'&&e.dataTransfer.files[0])handle(e.dataTransfer.files[0]);}));
+file.onchange=()=>file.files[0]&&handle(file.files[0]);
+addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f)handle(f);});
+function showErr(m){const e=$('err');e.textContent=m;e.style.display=m?'block':'none';}
+async function handle(f){
+  showErr('');
+  if(!/^image\/(jpeg|png|webp)$/.test(f.type))return alert('Please choose a JPG, PNG or WEBP image.');
+  if(f.size>10*1024*1024)return alert('That image is over 10 MB. Please choose a smaller one.');
+  const bmp=await createImageBitmap(f,{imageOrientation:'from-image'}).catch(()=>null);
+  if(!bmp)return alert('Could not read that image. Please try another.');
+  const scale=Math.min(1,1024/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  const url=c.toDataURL('image/jpeg',.9);
+  imgB64=url.split(',')[1];imgMime='image/jpeg';
+  $('original').src=url;$('orig2').src=url;
+  $('uploadStage').classList.add('hidden');$('resultStage').classList.add('hidden');$('editStage').classList.remove('hidden');
+  scrollTo({top:0,behavior:'smooth'});
+}
+function setStyle(s){style=s;document.querySelectorAll('.style').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.style===s)));
+  if(s==='cool'&&glasses)setGlasses(false);
+  $('glassesHint').textContent=s==='cool'?'Cool Santa wears sunglasses instead — one pair, over both eyes.':'Optional round glasses over both eyes.';}
+document.querySelectorAll('.style').forEach(b=>b.onclick=()=>setStyle(b.dataset.style));
+function setGlasses(v){glasses=v;$('glasses').setAttribute('aria-checked',String(v));if(v&&style==='cool')setStyle('classic');}
+$('glassesRow').onclick=()=>setGlasses(!glasses);
+$('another').onclick=$('uploadAnother').onclick=()=>{file.value='';$('editStage').classList.add('hidden');$('resultStage').classList.add('hidden');$('uploadStage').classList.remove('hidden');};
+$('again').onclick=()=>{$('resultStage').classList.add('hidden');$('editStage').classList.remove('hidden');};
+$('make').onclick=async()=>{
+  showErr('');$('make').disabled=true;$('loading').classList.remove('hidden');
+  const t0=Date.now();let pct=8;$('barFill').style.width=pct+'%';
+  timerInt=setInterval(()=>{$('timer').textContent=Math.round((Date.now()-t0)/1000)+'s';pct=Math.min(92,pct+4);$('barFill').style.width=pct+'%';},700);
+  try{
+    const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:imgB64,mimeType:imgMime,style,glasses})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||'Something went wrong. Please try again.');
+    resultBlob=await(await fetch(`data:${d.mimeType};base64,${d.image}`)).blob();
+    if(resultUrl)URL.revokeObjectURL(resultUrl);
+    resultUrl=URL.createObjectURL(resultBlob);$('result').src=resultUrl;
+    $('resultCap').textContent=(style==='cute'?'Cute Santa image':'Santa image')+' 🎅';
+    $('caption').value=`me as a santa 🎅✨\n\nmerry christmas! ho ho ho 🎄\n\nmade with Santa Image Maker by @ox_tobiiii\n${location.href}`;
+    $('editStage').classList.add('hidden');$('resultStage').classList.remove('hidden');
+    scrollTo({top:0,behavior:'smooth'});
+  }catch(e){showErr(e.message||'Something went wrong. Please try again.');}
+  finally{clearInterval(timerInt);$('loading').classList.add('hidden');$('make').disabled=false;}
+};
+$('download').onclick=()=>{const a=document.createElement('a');a.href=resultUrl;a.download='santa-image.png';a.click();};
+$('postX').onclick=async()=>{
+  const text=$('caption').value.trim();
+  const f=new File([resultBlob],'santa-image.png',{type:resultBlob.type||'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],text});return;}catch(e){if(e.name==='AbortError')return;}
+  }
+  try{await navigator.clipboard.write([new ClipboardItem({[f.type]:resultBlob})]);$('postHint').textContent='Image copied — paste it into the X composer (Ctrl/Cmd+V).';}catch(e){}
+  open('https://x.com/intent/post?text='+encodeURIComponent(text),'_blank','noopener');
+};
+</script></body></html>
