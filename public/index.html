@@ -56,7 +56,8 @@ footer{margin-top:28px;font-weight:700}footer .tobi{color:#ffd166}
       <div>JPG, PNG or WEBP, up to 10 MB</div>
     </div>
     <input type="file" id="file" accept="image/jpeg,image/png,image/webp" class="hidden">
-    <p class="note">Your image is sent to Google Gemini AI to create your Santa art. It is not stored by this site, and your result is kept only so you can view and download it.</p>
+    <div class="err" id="errUpload"></div>
+    <p class="note">Your image is sent to fal.ai to create your Santa art. It is not stored by this site. Free limit: 3 Santa images per day.</p>
   </div>
   <div id="editStage" class="hidden">
     <img class="preview" id="original" alt="Original image">
@@ -107,18 +108,19 @@ $('sound').onclick=()=>{bg.muted=!bg.muted;if(!bg.muted)bg.play().catch(()=>{});
 const drop=$('drop'),file=$('file');
 drop.onclick=()=>file.click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')file.click()};
 ['dragover','dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.toggle('drag',ev==='dragover');if(ev==='drop'&&e.dataTransfer.files[0])handle(e.dataTransfer.files[0]);}));
-file.onchange=()=>file.files[0]&&handle(file.files[0]);
+file.onchange=()=>{const f=file.files[0];file.value='';if(f)handle(f);};
 addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f)handle(f);});
-function showErr(m){const e=$('err');e.textContent=m;e.style.display=m?'block':'none';}
+function showErr(m){['err','errUpload'].forEach(id=>{const e=$(id);if(e){e.textContent=m;e.style.display=m?'block':'none';}});}
 async function handle(f){
   showErr('');
-  if(!/^image\/(jpeg|png|webp)$/.test(f.type))return alert('Please choose a JPG, PNG or WEBP image.');
-  if(f.size>10*1024*1024)return alert('That image is over 10 MB. Please choose a smaller one.');
+  if(!/^image\/(jpeg|png|webp)$/.test(f.type)){showErr('Please choose a JPG, PNG or WEBP image.');return;}
+  if(f.size>10*1024*1024){showErr('That image is over 10 MB. Please choose a smaller one.');return;}
   const bmp=await createImageBitmap(f,{imageOrientation:'from-image'}).catch(()=>null);
-  if(!bmp)return alert('Could not read that image. Please try another.');
+  if(!bmp){showErr('Could not read that image. Please try another.');return;}
+  if(!bmp.width||!bmp.height){showErr('Could not read that image. Please try another.');return;}
   const scale=Math.min(1,1024/Math.max(bmp.width,bmp.height));
   const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);
-  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);if(bmp.close)bmp.close();
   const url=c.toDataURL('image/jpeg',.9);
   imgB64=url.split(',')[1];imgMime='image/jpeg';
   $('original').src=url;$('orig2').src=url;
@@ -138,21 +140,23 @@ $('make').onclick=async()=>{
   const t0=Date.now();let pct=8;$('barFill').style.width=pct+'%';
   timerInt=setInterval(()=>{$('timer').textContent=Math.round((Date.now()-t0)/1000)+'s';pct=Math.min(92,pct+4);$('barFill').style.width=pct+'%';},700);
   try{
-    const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:imgB64,mimeType:imgMime,style,glasses})});
+    const ctrl=new AbortController();const kill=setTimeout(()=>ctrl.abort(),90000);
+    const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({image:imgB64,mimeType:imgMime,style,glasses})}).finally(()=>clearTimeout(kill));
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||'Something went wrong. Please try again.');
     resultBlob=await(await fetch(`data:${d.mimeType};base64,${d.image}`)).blob();
     if(resultUrl)URL.revokeObjectURL(resultUrl);
     resultUrl=URL.createObjectURL(resultBlob);$('result').src=resultUrl;
     $('resultCap').textContent=(style==='cute'?'Cute Santa image':'Santa image')+' 🎅';
-    $('caption').value=`me as a santa 🎅✨\n\nmerry christmas! ho ho ho 🎄\n\nmade with Santa Image Maker by @ox_tobiiii\n${location.href}`;
+    $('caption').value=`me as a santa 🎅✨\n\nmerry christmas! ho ho ho 🎄\n\nmade with Santa Image Maker by @ox_tobiiii\n${location.origin}${location.pathname}`;
     $('editStage').classList.add('hidden');$('resultStage').classList.remove('hidden');
     scrollTo({top:0,behavior:'smooth'});
-  }catch(e){showErr(e.message||'Something went wrong. Please try again.');}
+  }catch(e){showErr(e.name==='AbortError'?'That took too long. Please try again.':(e.message||'Something went wrong. Please try again.'));}
   finally{clearInterval(timerInt);$('loading').classList.add('hidden');$('make').disabled=false;}
 };
-$('download').onclick=()=>{const a=document.createElement('a');a.href=resultUrl;a.download='santa-image.png';a.click();};
+$('download').onclick=()=>{if(!resultUrl)return;const ext=(resultBlob&&resultBlob.type==='image/jpeg')?'jpg':(resultBlob&&resultBlob.type==='image/webp')?'webp':'png';const a=document.createElement('a');a.href=resultUrl;a.download='santa-image.'+ext;a.click();};
 $('postX').onclick=async()=>{
+  if(!resultBlob)return;
   const text=$('caption').value.trim();
   const f=new File([resultBlob],'santa-image.png',{type:resultBlob.type||'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){
